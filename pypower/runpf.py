@@ -92,6 +92,12 @@ def runpf(casedata=None, ppopt=None, fname='', solvedcase=''):
 
     ## convert to internal indexing
     ppc = ext2int(ppc)
+
+    # Both the solver and int2ext write fractional generation in place.
+    for data in (ppc, ppc["order"]["ext"]):
+        if data["gen"].dtype.kind in "iu":
+            data["gen"] = data["gen"].astype(float)
+
     baseMVA, bus, gen, branch = \
         ppc["baseMVA"], ppc["bus"], ppc["gen"], ppc["branch"]
 
