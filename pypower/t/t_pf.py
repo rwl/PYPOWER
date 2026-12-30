@@ -5,6 +5,7 @@
 """Tests for power flow solvers.
 """
 
+from copy import deepcopy
 from os.path import dirname, join
 
 from numpy import array, r_
@@ -36,7 +37,7 @@ def t_pf(quiet=False):
 
     @author: Ray Zimmerman (PSERC Cornell)
     """
-    t_begin(33, quiet)
+    t_begin(35, quiet)
 
     tdir = dirname(__file__)
     casefile = join(tdir, 't_case9_pf')
@@ -148,7 +149,7 @@ def t_pf(quiet=False):
     ppc0['gen'][0, [PMIN, PMAX, QMIN, QMAX, PG, QG]] = \
             ppc0['gen'][0, [PMIN, PMAX, QMIN, QMAX, PG, QG]] / 2
     ppc0['gen'] = r_[array([ ppc0['gen'][0, :] ]), ppc0['gen']]
-    ppc1 = ppc0.copy()
+    ppc1 = deepcopy(ppc0)
     ppc  = ppc0.copy()
     nb = ppc['bus'].shape[0]
     ppc1['bus'][:, BUS_I]       = ppc1['bus'][:, BUS_I] + nb
@@ -160,12 +161,13 @@ def t_pf(quiet=False):
     ppc['gen']           = r_[ppc['gen'], ppc1['gen']]
     #ppopt = ppoption(ppopt, OUT_BUS=1, OUT_GEN=1, OUT_ALL=-1, VERBOSE=2)
     ppopt = ppoption(ppopt, VERBOSE=verbose)
-    r = rundcpf(ppc, ppopt)
+    r, success = rundcpf(ppc, ppopt)
+    t_ok(success, [t, 'success'])
     t_is(r['bus'][  :9,  VA], bus_soln[:, VA], 8, [t, 'voltage angles 1'])
-    t_is(r['bus'][10:18, VA], bus_soln[:, VA], 8, [t, 'voltage angles 2'])
+    t_is(r['bus'][9:18, VA], bus_soln[:, VA], 8, [t, 'voltage angles 2'])
     Pg = r_[gen_soln[0, PG] - 30, 30, gen_soln[1:3, PG]]
     t_is(r['gen'][ :4, PG], Pg, 8, [t, 'active power generation 1'])
-    t_is(r['gen'][4:8, PG], Pg, 8, [t, 'active power generation 1'])
+    t_is(r['gen'][4:8, PG], Pg, 8, [t, 'active power generation 2'])
 
     t = 'network w/islands : AC PF : '
     ## get solved AC power flow case from MAT-file
@@ -173,12 +175,13 @@ def t_pf(quiet=False):
     bus_soln = soln9_pf['bus_soln']
     gen_soln = soln9_pf['gen_soln']
     branch_soln = soln9_pf['branch_soln']
-    r = runpf(ppc, ppopt)
+    r, success = runpf(ppc, ppopt)
+    t_ok(success, [t, 'success'])
     t_is(r['bus'][ :9,  VA], bus_soln[:, VA], 8, [t, 'voltage angles 1'])
     t_is(r['bus'][9:18, VA], bus_soln[:, VA], 8, [t, 'voltage angles 2'])
     Pg = r_[gen_soln[0, PG] - 30, 30, gen_soln[1:3, PG]]
     t_is(r['gen'][ :4, PG], Pg, 8, [t, 'active power generation 1'])
-    t_is(r['gen'][4:8, PG], Pg, 8, [t, 'active power generation 1'])
+    t_is(r['gen'][4:8, PG], Pg, 8, [t, 'active power generation 2'])
 
     t_end()
 
